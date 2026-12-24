@@ -5,8 +5,8 @@ window.SPRACHEN.de = {
   _ort: 'de-DE',
 
   // Startbild
-  splashSlogan: 'Wer fängt an? Die Höhle entscheidet.',
-  splashZweck: 'Alle legen einen Finger auf: Die Höhle lost aus, wer anfängt und wer wann dran ist.',
+  splashSlogan: 'Wer fängt an? Das CAVEorakel entscheidet.',
+  splashZweck: 'Alle legen einen Finger auf: Das CAVEorakel lost aus, wer anfängt und wer wann dran ist.',
   splashHold: 'Hold',
   splashFuss: '2026 by Dieter Stolpmann with Claude Code',
 
@@ -14,7 +14,7 @@ window.SPRACHEN.de = {
   hinweisWarten: 'Alle legen einen Finger auf',
   hinweisEiner: 'Noch ein Finger fehlt',
   hinweisZaehlen: 'Finger liegen lassen',
-  hinweisLosen: 'Die Höhle entscheidet …',
+  hinweisLosen: 'Das CAVEorakel entscheidet …',
   fingerErkannt: { eins: '1 Finger erkannt', mehr: '{n} Finger erkannt' },
   maximum: 'Mehr als {n} Finger gehen nicht.',
   modusErster: 'Nur Erster',
@@ -28,7 +28,7 @@ window.SPRACHEN.de = {
   startspieler: 'Startspieler',
 
   // Menü
-  appSpruch: 'Wer fängt an? Die Höhle entscheidet.',
+  appSpruch: 'Wer fängt an? Das CAVEorakel entscheidet.',
   allgemein: 'Allgemein',
   einstellungen: 'Einstellungen',
   datenInfo: 'Daten und Info',
@@ -50,11 +50,18 @@ window.SPRACHEN.de = {
   wach: 'Bildschirm anlassen',
   wachUnter: 'Der Bildschirm bleibt an, solange die App offen ist',
   hintergrund: 'Hintergrund',
+  hgWechsel: 'Hintergrund wechseln',
+  hgWechselUnter: 'Bei jeder neuen Runde ein anderes Bild',
   hintergrundUnter: 'Bild hinter dem Spielfeld',
   hg_ohne: 'Ohne',
   hg_tisch: 'Holztisch',
   hg_karte: 'Karte',
   hg_landschaft: 'Landschaft',
+  hg_pastell: 'Pastell',
+  hg_aquarell: 'Aquarell',
+  hg_wiese: 'Wiese',
+  hg_nacht: 'Nacht',
+  hg_holzschnitt: 'Holzschnitt',
   hg_eigen: 'Eigenes',
   hgWaehlen: 'Eigenes Bild wählen …',
   hgWaehlenUnter: 'Ein Foto oder Bild von deinem Gerät. Es bleibt auf dem Gerät.',
@@ -72,7 +79,7 @@ window.SPRACHEN.de = {
   hilfeT1: 'So geht es',
   hilfeA1: 'Alle legen gleichzeitig einen Finger auf den Bildschirm, bis zu 10. Sobald mindestens zwei Finger liegen, läuft der Countdown. Kommt ein Finger dazu oder geht einer weg, beginnt er von vorn.',
   hilfeT2: 'Das Los',
-  hilfeA2: 'Nach dem Countdown wandert ein Lichtkegel von Finger zu Finger und bleibt beim Gewinner stehen. Die goldene Kugel fängt an. Bei „Reihenfolge“ zeigen die Ziffern 1., 2., 3. … wer danach dran ist. Ab dem Los ist alles festgelegt, die Finger dürfen weg.',
+  hilfeA2: 'Nach dem Countdown wandert ein Licht von Finger zu Finger und bleibt beim Gewinner stehen. Es sieht jedes Mal anders aus (Lichtkegel, Blitz, Sonar, Feuer, Sternschnuppen oder Disco) und hat seine eigene Musik. Die goldene Kugel fängt an. Bei „Reihenfolge“ zeigen die Ziffern 1., 2., 3. … wer danach dran ist. Ab dem Los ist alles festgelegt, die Finger dürfen weg.',
   hilfeT3: 'Nur Erster oder Reihenfolge',
   hilfeA3: 'Mit dem Schalter unten wählst du, ob nur der Startspieler gezeigt wird oder die ganze Reihenfolge. Das geht auch nach dem Los noch.',
   hilfeT4: 'Nochmal',
@@ -88,6 +95,7 @@ window.SPRACHEN.de = {
 
   // Was ist neu
   neuT: 'Version {v}',
+  neu_0_2_0: ['Sechs Los-Effekte, jeder mit eigener Musik: Lichtkegel, Blitz, Sonar-Wellen, Feuer mit Trommeln, Sternschnuppen und Disco. Bei jedem Los wählt das CAVEorakel zufällig einen, nie zweimal denselben hintereinander.', 'Neuer Spruch: „Wer fängt an? Das CAVEorakel entscheidet.“', 'Untere Leiste in einer Zeile und kleiner: links „Nur Erster / Reihenfolge“, rechts „Nochmal“.', 'Fünf neue Hintergründe: Pastell, Aquarell, Wiese, Nacht am Lagerfeuer und Holzschnitt.', 'Neue Einstellung „Hintergrund wechseln“: Bei jeder neuen Runde ein anderes Bild (aus).', 'Neues Symbol mit Lederhintergrund.', 'Nach einem Update zeigt die App einmal „Was ist neu“.'],
   neu_0_1_0: ['Erste Fassung: bis zu 10 Finger, Countdown, Los mit Lichtkegel und Ping.', 'Nur Erster oder komplette Reihenfolge, einstellbar unten.', 'Leise Musik beim Losen, Vibration auf Android, Bildschirm bleibt an.', 'Hintergrundbilder zur Auswahl, auch ein eigenes Bild von deinem Gerät.', 'Deutsch und Englisch, Hell und Dunkel.'],
 
   // Quellen

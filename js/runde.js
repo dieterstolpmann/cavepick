@@ -57,6 +57,15 @@
     return ((gewinner - (H - k)) % n + n) % n;
   }
 
+  // Los-Effekt für die nächste Runde: zufällig aus `anzahl` Stilen, aber nie derselbe wie `letzter` (-1 = noch keiner)
+  function naechsterStil(letzter, anzahl, zufall) {
+    zufall = zufall || zufallsZahl;
+    if (anzahl < 2) return 0;
+    if (letzter < 0 || letzter >= anzahl) return zufall(anzahl);
+    const s = zufall(anzahl - 1);          // eine Zahl aus den übrigen Stilen, ohne Verwerfen
+    return s >= letzter ? s + 1 : s;
+  }
+
   function neu(optionen) {
     const o = Object.assign({
       jetzt: () => Date.now(),
@@ -168,5 +177,5 @@
     return r;
   }
 
-  return { neu, FARBEN, MAX_FINGER, mischen, zufallsZahl, lichtIndex, sprungZeiten, sprungZahl };
+  return { neu, FARBEN, MAX_FINGER, mischen, zufallsZahl, lichtIndex, sprungZeiten, sprungZahl, naechsterStil };
 });

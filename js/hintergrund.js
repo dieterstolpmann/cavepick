@@ -4,7 +4,8 @@
 window.Hintergrund = (function () {
   const E = store.einstellungen;
   const el = document.getElementById('hg');
-  const FERTIG = { tisch: 'img/hg/tisch.jpg', karte: 'img/hg/karte.jpg', landschaft: 'img/hg/landschaft.jpg' };
+  const NAMEN = ['tisch', 'karte', 'landschaft', 'pastell', 'aquarell', 'wiese', 'nacht', 'holzschnitt'];   // mitgelieferte Bilder, Reihenfolge wie im Menü
+  const FERTIG = {}; NAMEN.forEach(n => { FERTIG[n] = 'img/hg/' + n + '.jpg'; });
   const MAX_KANTE = 1600;
   let eigenUrlWert = null;
 
@@ -43,13 +44,40 @@ window.Hintergrund = (function () {
     eigenUrlWert = null;
   }
 
-  async function anwenden() {
-    const w = E.hintergrund;
-    let adresse = FERTIG[w] || '';
-    if (w === 'eigen') adresse = (await eigenUrl()) || '';
+  let angezeigt = E.hintergrund, auftrag = 0;
+  async function adresseVon(w) {
+    return w === 'eigen' ? ((await eigenUrl()) || '') : (FERTIG[w] || '');
+  }
+  function setzen(adresse, name) {
+    document.documentElement.dataset.bild = name || '';   // z. B. data-bild="nacht" (nicht data-hg: das Menü sucht per closest() danach): das Spielfeld zeichnet dort in hellen Farben
     el.style.backgroundImage = adresse ? 'url("' + adresse + '")' : 'none';
     document.documentElement.classList.toggle('mit-hg', !!adresse);
     document.dispatchEvent(new CustomEvent('cavepick:hintergrund'));
+  }
+  // Zeigt das gewählte Hintergrundbild (E.hintergrund) oder, mit `name`, vorübergehend ein anderes (ohne es zu merken)
+  async function anwenden(name) {
+    const w = name || E.hintergrund, mein = ++auftrag;
+    const adresse = await adresseVon(w);
+    if (mein !== auftrag) return;
+    angezeigt = w;
+    setzen(adresse, w);
+  }
+
+  // Bei jeder neuen Runde ein anderes Bild: weich ausblenden, Bild wechseln, weich einblenden (ohne Animation bei „Bewegung reduzieren“)
+  const WECHSEL = NAMEN;
+  async function wechseln() {
+    const pool = WECHSEL.concat(E.hgEigen ? ['eigen'] : []);
+    const w = pool[Runde.naechsterStil(pool.indexOf(angezeigt), pool.length)];
+    const mein = ++auftrag;
+    const adresse = await adresseVon(w);
+    if (mein !== auftrag) return;
+    if (adresse) await new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = adresse; });   // vorladen, sonst blitzt es
+    if (mein !== auftrag) return;
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still) { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; await new Promise(ok => setTimeout(ok, 320)); if (mein !== auftrag) { el.style.opacity = '1'; return; } }
+    angezeigt = w;
+    setzen(adresse, w);
+    el.style.opacity = '1';
   }
 
   function waehlen(name) {
@@ -89,5 +117,5 @@ window.Hintergrund = (function () {
   }
 
   anwenden();
-  return { waehlen, eigenes, entfernen, eigenUrl, namen: ['ohne', 'tisch', 'karte', 'landschaft'] };
+  return { waehlen, eigenes, entfernen, eigenUrl, wechseln, zuruecksetzen: () => { el.style.opacity = '1'; return anwenden(); }, aktuell: () => angezeigt, namen: ['ohne'].concat(NAMEN) };
 })();

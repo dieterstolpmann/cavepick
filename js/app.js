@@ -4,6 +4,15 @@
   const E = store.einstellungen, t = (k, v) => i18n.t(k, v);
   const jetzt = () => performance.now();
   const LOSEN_MS = 3000;
+  // Sechs Los-Effekte mit je eigener Musik; bei jedem Los zufällig einer, nie zweimal derselbe hintereinander
+  const STILE = Ton.stile;
+  const pruefhilfe = { stilFest: null };   // nur für Tests: erzwingt einen Stil
+  let stil = 0, letzterStil = -1;
+  let vorigeRundeFertig = false;   // Hintergrund wechselt erst, wenn schon eine Runde bis zum Ergebnis lief
+  function stilWaehlen() {
+    if (Number.isInteger(pruefhilfe.stilFest)) return pruefhilfe.stilFest % STILE;
+    return Runde.naechsterStil(letzterStil, STILE);
+  }
 
   // ---- Rückmeldungen: Vibration (nur Android), kurze Meldung ----
   const vib = muster => { if (E.vibration && navigator.vibrate) { try { navigator.vibrate(muster); } catch (e) { /* nicht erlaubt */ } } };
@@ -19,9 +28,14 @@
   const runde = Runde.neu({ jetzt, countdownMs: E.countdown * 1000, losenMs: LOSEN_MS, an: ereignis });
   function ereignis(art, d) {
     if (art === 'phase') {
+      if (d.phase === 'zaehlen' && d.alt !== 'zaehlen') {
+        if (E.hgWechsel && vorigeRundeFertig) Hintergrund.wechseln();
+        vorigeRundeFertig = false;
+      } else if (d.phase === 'ergebnis') vorigeRundeFertig = true;
       if (d.phase === 'losen') {
         vib(60);
-        if (E.ton) Ton.musikStart(LOSEN_MS, Runde.sprungZeiten(runde.finger().length, LOSEN_MS));
+        stil = stilWaehlen(); letzterStil = stil;
+        if (E.ton) Ton.musikStart(LOSEN_MS, Runde.sprungZeiten(runde.finger().length, LOSEN_MS), stil);
       } else if (d.phase === 'ergebnis') {
         vib([90, 50, 220]);
         if (E.ton) Ton.ping();
@@ -71,6 +85,7 @@
     if (was === 'countdown') runde.countdownMs = E.countdown * 1000;
     else if (was === 'wach') { if (E.wach) wachHalten(); else wachFreigeben(); }
     else if (was === 'ton' && !E.ton) Ton.musikStopp();
+    else if (was === 'hgWechsel' && !E.hgWechsel) Hintergrund.zuruecksetzen();
     letzter = '';
   });
 
@@ -128,7 +143,7 @@
       runde.tick();
       Zeichner.bild({
         t: jetzt(), phase: runde.phase, finger: runde.finger(), modus: E.modus,
-        fortschritt: runde.fortschritt(), lichtPlatz: runde.lichtPlatz(),
+        fortschritt: runde.fortschritt(), lichtPlatz: runde.lichtPlatz(), stil,
         ergebnisZeit: runde.ergebnisZeit(), gewinnerPlatz: runde.gewinnerPlatz, losenMs: LOSEN_MS
       });
       ui();
@@ -140,7 +155,21 @@
   requestAnimationFrame(schleife);
 
   // Für Tests im Browser
-  window.CAVEpick = { runde, einstellungen: E };
+  window.CAVEpick = { runde, einstellungen: E, stil: () => stil, pruefhilfe };
+
+  // ---- Nach einem Update einmal „Was ist neu“ zeigen (nicht bei Tests; ?neu=aus unterdrückt, ?neu=an erzwingt) ----
+  (function neuNachUpdate() {
+    const q = location.search;
+    if (q.includes('neu=aus') || (navigator.webdriver && !q.includes('neu=an'))) return;
+    if (E.neuGesehen === MARKE.version && !q.includes('neu=an')) return;
+    const uhr = setInterval(() => {
+      if (document.getElementById('splash')) return;            // erst nach dem Startbild
+      if (runde.phase !== 'warten' || runde.anzahl > 0 || Menue.offen()) return;
+      clearInterval(uhr);
+      E.neuGesehen = MARKE.version; store.sichern();
+      Menue.neuOeffnen();
+    }, 400);
+  })();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('sw=aus')) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* ohne Offline-Speicher weiter */ });

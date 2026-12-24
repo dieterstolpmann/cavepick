@@ -1,4 +1,5 @@
-// Zeichnet das Spielfeld: Glut im Hintergrund, Kugeln, Countdown-Ringe, Lichtkegel, Gewinner mit Strahlen, Ziffern.
+// Zeichnet das Spielfeld: Glut im Hintergrund, Kugeln, Countdown-Ringe, sechs Los-Effekte (Lichtkegel, Blitz, Sonar, Feuer,
+// Sternschnuppen, Disco), Gewinner mit Strahlen, Ziffern.
 // Bekommt in jedem Bild einen fertigen „Zustand“ von app.js und entscheidet nichts selbst.
 window.Zeichner = (function () {
   const TAU = Math.PI * 2;
@@ -10,12 +11,25 @@ window.Zeichner = (function () {
   let reduziert = false;
   let farbe = { text: '#2b2119', dunkel: false };
   let glut = [], funken = [], licht = [], funkenGezuendet = false;
+  // Los-Effekte: Wellen (Sonar), Bahnen (Blitz, Sternschnuppe), Teilchen (Flammen, Konfetti, Glitzer)
+  let wellen = [], bahnen = [], teil = [];
+  let vorherPos = null, letzteLicht = -2, blitzT = -1e9, letzteBahn = -1e9, letzteWelle = -1e9, regen = 0;
+  // Farben je Stil: rgb = Leuchten unter der Kugel, ring = Farbe des Rings um die leuchtende Kugel
+  const STIL = [
+    { rgb: '255,214,102', ring: GOLD },        // 0 Lichtkegel
+    { rgb: '110,170,255', ring: '#3b8fe0' },   // 1 Blitz
+    { rgb: '70,190,195', ring: '#2aa3aa' },    // 2 Sonar-Wellen
+    { rgb: '255,140,40', ring: '#ff8a1e' },    // 3 Feuer
+    { rgb: '255,236,150', ring: '#f2c230' },   // 4 Sternschnuppen
+    { rgb: '255,120,200', ring: '#ff5ec4' }    // 5 Disco (der Ring wird bunt gezeichnet)
+  ];
   const erst = new Map();   // id -> Zeitpunkt des ersten Zeichnens (für das Aufpoppen)
 
   function farbenLesen() {
     const s = getComputedStyle(document.documentElement);
     farbe.text = s.getPropertyValue('--text').trim() || '#2b2119';
     farbe.dunkel = document.documentElement.getAttribute('data-thema') === 'dunkel';
+    if (document.documentElement.dataset.bild === 'nacht') { farbe.text = '#f2e6d2'; farbe.dunkel = true; }   // dunkles Bild: helle Ringe, helle Glut
   }
   function glutNeu() {
     const n = Math.round(klemme(w * h / 22000, 14, 40));
@@ -41,6 +55,7 @@ window.Zeichner = (function () {
     addEventListener('resize', groesse);
     addEventListener('orientationchange', () => setTimeout(groesse, 200));
     document.addEventListener('geruest:thema', farbenLesen);
+    document.addEventListener('cavepick:hintergrund', farbenLesen);
   }
 
   // Kugelgröße: mindestens deutlich größer als eine Fingerkuppe, bei vielen Fingern kleiner
@@ -119,11 +134,142 @@ window.Zeichner = (function () {
     }
     c.globalAlpha = 1;
   }
-  function schein(x, y, r, staerke) {
+  function schein(x, y, r, staerke, rgb) {
+    rgb = rgb || '255,214,102';
     const g = c.createRadialGradient(x, y, r * 0.5, x, y, r * 3.4);
-    g.addColorStop(0, 'rgba(255,214,102,' + (0.75 * staerke).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(255,214,102,0)');
+    g.addColorStop(0, 'rgba(' + rgb + ',' + (0.75 * staerke).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
     c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3.4, 0, TAU); c.fill();
+  }
+
+
+  // ---- Los-Effekte ----
+  // Zickzack-Linie von a nach b (Blitz): Eckpunkte seitlich versetzt
+  function zickzack(ax, ay, bx, by) {
+    const len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len, ny = (bx - ax) / len, pts = [[ax, ay]];
+    for (let k = 1; k < 9; k++) {
+      const u = k / 9, v = (Math.random() - 0.5) * len * 0.2;
+      pts.push([ax + (bx - ax) * u + nx * v, ay + (by - ay) * u + ny * v]);
+    }
+    pts.push([bx, by]);
+    return pts;
+  }
+  const stern4 = (x, y, r) => {
+    c.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.28 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    c.closePath();
+  };
+  function bunterRing(x, y, r, l, t, i) {
+    const N = 14;
+    c.lineCap = 'butt';
+    for (let k = 0; k < N; k++) {
+      c.globalAlpha = l; c.strokeStyle = 'hsl(' + Math.round((k * 360 / N + t * 0.35 + i * 40) % 360) + ',90%,55%)'; c.lineWidth = 3 + 3 * l;
+      c.beginPath(); c.arc(x, y, Math.max(0, r), k * TAU / N, (k + 1) * TAU / N + 0.03); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  // Der Lichtkegel springt: je nach Stil entsteht dabei etwas Neues (Blitz, Welle, Komet, Funken, Konfetti)
+  function sprung(stil, z, pos, R, FARBEN) {
+    const ziel = pos[z.lichtPlatz];
+    if (!ziel) return;
+    const von = vorherPos || [ziel[0] + (Math.random() - 0.5) * 60, -20];   // der erste Sprung kommt von oben
+    vorherPos = ziel;
+    const farbCode = FARBEN[z.finger[z.lichtPlatz].farbe % FARBEN.length];
+    if (stil === 1 && z.t - letzteBahn > 45) {
+      letzteBahn = z.t; bahnen.push({ art: 'blitz', t0: z.t, leben: 280, pts: zickzack(von[0], von[1], ziel[0], ziel[1]) });
+      if (!reduziert && z.t - blitzT > 340) blitzT = z.t;       // höchstens 3 Aufheller pro Sekunde, nur leicht
+    } else if (stil === 2 && z.t - letzteWelle > 60) {
+      letzteWelle = z.t; wellen.push({ x: ziel[0], y: ziel[1], t0: z.t, farbe: farbCode });
+      if (wellen.length > 16) wellen.shift();
+    } else if (stil === 3 && !reduziert) {
+      for (let i = 0; i < 5; i++) teil.push({ x: ziel[0] + (Math.random() - 0.5) * R, y: ziel[1] - R * 0.6, vx: (Math.random() - 0.5) * 90, vy: -60 - Math.random() * 110,
+        g: 60, leben: 1, zerfall: 1.1, r: 2 + Math.random() * 2.4, art: 'glut' });
+    } else if (stil === 4 && z.t - letzteBahn > 30) {
+      letzteBahn = z.t; bahnen.push({ art: 'komet', t0: z.t, leben: 520, ax: von[0], ay: von[1], bx: ziel[0], by: ziel[1] });
+      if (!reduziert) for (let i = 0; i < 4; i++) { const u = Math.random();
+        teil.push({ x: von[0] + (ziel[0] - von[0]) * u, y: von[1] + (ziel[1] - von[1]) * u, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40,
+          g: 0, leben: 1, zerfall: 1.6, r: 3 + Math.random() * 4, art: 'stern' }); }
+    } else if (stil === 5 && !reduziert && z.t - letzteBahn > 50) {
+      letzteBahn = z.t;
+      for (let i = 0; i < 7; i++) { const wi = Math.random() * TAU, v = 70 + Math.random() * 150;
+        teil.push({ x: ziel[0], y: ziel[1], vx: Math.cos(wi) * v, vy: Math.sin(wi) * v - 50, g: 260, leben: 1, zerfall: 0.9, r: 2.6 + Math.random() * 2.6,
+          art: 'konfetti', hue: Math.round(Math.random() * 360) }); }
+    }
+  }
+  // Hinter den Kugeln: Aufheller (Blitz), Wellen (Sonar), bunter Schimmer (Disco)
+  function effektHinten(stil, z, pos, R, losen) {
+    if (stil === 1 && !reduziert) {
+      const a = 0.14 * Math.max(0, 1 - (z.t - blitzT) / 170);
+      if (a > 0.004) { c.fillStyle = 'rgba(235,245,255,' + a.toFixed(3) + ')'; c.fillRect(0, 0, w, h); }
+    }
+    for (let i = wellen.length - 1; i >= 0; i--) {
+      const q = wellen[i], u = (z.t - q.t0) / 850;
+      if (u >= 1) { wellen.splice(i, 1); continue; }
+      ring(q.x, q.y, R * 1.3 + u * R * 4.6, 1 + 4 * (1 - u), q.farbe, 0.6 * (1 - u));
+      ring(q.x, q.y, R * 1.3 + u * R * 3.2, 1.5, '#2aa3aa', 0.4 * (1 - u));
+    }
+    if (stil === 5 && losen && pos) {
+      for (let i = 0; i < pos.length; i++) {
+        const l = licht[i];
+        if (l < 0.04) continue;
+        const g = c.createRadialGradient(pos[i][0], pos[i][1], R * 0.4, pos[i][0], pos[i][1], R * 6);
+        const hue = Math.round((z.t * 0.12 + i * 47) % 360);
+        g.addColorStop(0, 'hsla(' + hue + ',95%,60%,' + (0.34 * l).toFixed(3) + ')'); g.addColorStop(1, 'hsla(' + hue + ',95%,60%,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(pos[i][0], pos[i][1], R * 6, 0, TAU); c.fill();
+      }
+    }
+  }
+  // Flammen steigen von jeder leuchtenden Kugel auf (Feuer)
+  function flammen(z, pos, R, dt) {
+    if (reduziert) return;
+    for (let i = 0; i < pos.length; i++) {
+      const l = licht[i];
+      if (l < 0.25) continue;
+      const soll = l * dt * 75;
+      let k = Math.floor(soll) + (Math.random() < soll % 1 ? 1 : 0);
+      while (k-- > 0) teil.push({ x: pos[i][0] + (Math.random() - 0.5) * R * 1.2, y: pos[i][1] - R * 0.7, vx: (Math.random() - 0.5) * 26, vy: -70 - Math.random() * 90,
+        g: -30, leben: 1, zerfall: 1.4 + Math.random() * 0.8, r: R * (0.17 + Math.random() * 0.15), art: 'flamme' });
+    }
+  }
+  // Vor den Kugeln: Blitze und Kometenschweife, dann alle Teilchen
+  function effektVorn(z, dt) {
+    for (let i = bahnen.length - 1; i >= 0; i--) {
+      const b = bahnen[i], u = (z.t - b.t0) / b.leben;
+      if (u >= 1) { bahnen.splice(i, 1); continue; }
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      if (b.art === 'blitz') {
+        const fl = reduziert ? 1 : 0.65 + 0.35 * Math.random(), a = (1 - u) * fl;
+        c.beginPath(); b.pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+        c.globalAlpha = a * 0.45; c.strokeStyle = '#58a6ff'; c.lineWidth = 11 * (1 - u) + 2; c.stroke();
+        c.globalAlpha = a * 0.85; c.strokeStyle = TINTE; c.lineWidth = 5 * (1 - u) + 1.5; c.stroke();
+        c.globalAlpha = a; c.strokeStyle = '#f4faff'; c.lineWidth = 2.4 * (1 - u) + 0.8; c.stroke();
+      } else {
+        const g = c.createLinearGradient(b.ax, b.ay, b.bx, b.by);
+        g.addColorStop(0, 'rgba(240,180,0,0)'); g.addColorStop(1, 'rgba(240,180,0,1)');
+        c.globalAlpha = (1 - u) * 0.55; c.strokeStyle = TINTE; c.lineWidth = 8 * (1 - u) + 2; c.beginPath(); c.moveTo(b.ax, b.ay); c.lineTo(b.bx, b.by); c.stroke();
+        c.globalAlpha = 1 - u; c.strokeStyle = g; c.lineWidth = 5 * (1 - u) + 1; c.beginPath(); c.moveTo(b.ax, b.ay); c.lineTo(b.bx, b.by); c.stroke();
+        c.globalAlpha = 1 - u; c.fillStyle = GOLD_HELL; c.strokeStyle = TINTE; c.lineWidth = 2; stern4(b.bx, b.by, 26 * (1 - u * 0.6)); c.fill(); c.stroke();
+      }
+    }
+    c.globalAlpha = 1;
+    for (let i = teil.length - 1; i >= 0; i--) {
+      const q = teil[i];
+      q.leben -= dt * q.zerfall; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt;
+      if (q.leben <= 0) { teil.splice(i, 1); continue; }
+      const L = q.leben;
+      if (q.art === 'flamme') {
+        c.fillStyle = 'rgba(255,' + Math.round(70 + 150 * L) + ',' + Math.round(30 * L) + ',' + (0.85 * L).toFixed(3) + ')';
+        c.beginPath(); c.arc(q.x, q.y, Math.max(0.5, q.r * (0.35 + 0.65 * L)), 0, TAU); c.fill();
+      } else if (q.art === 'glut') {
+        c.globalAlpha = L; c.fillStyle = '#ffb02e'; c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.fill();
+      } else if (q.art === 'stern') {
+        c.globalAlpha = L; c.fillStyle = GOLD_HELL; c.strokeStyle = TINTE; c.lineWidth = 1.2; stern4(q.x, q.y, q.r * (0.5 + 0.5 * L)); c.fill(); c.stroke();
+      } else {
+        c.globalAlpha = L; c.fillStyle = 'hsl(' + q.hue + ',90%,58%)'; c.strokeStyle = TINTE; c.lineWidth = 1;
+        c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.fill(); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
   }
 
   // Im Ergebnis liegen die Kugeln dort, wo die Finger waren, aber nie übereinander: Berühren sich zwei, rücken sie auseinander.
@@ -165,7 +311,7 @@ window.Zeichner = (function () {
     gluten(dt, z.t, losen ? 3.2 : 1, losen ? 1.5 : ergebnis ? 1.2 : 1);
 
     const n = z.finger.length;
-    if (!n) { erst.clear(); licht = []; funken = []; funkenGezuendet = false; return; }
+    if (!n) { erst.clear(); licht = []; funken = []; funkenGezuendet = false; wellen = []; bahnen = []; teil = []; vorherPos = null; letzteLicht = -2; return; }
     const R = radius(n), RR = R * 1.3;
     const FARBEN = window.Runde.FARBEN;
 
@@ -179,6 +325,14 @@ window.Zeichner = (function () {
       for (let i = 0; i < n; i++) licht[i] += ((i === z.lichtPlatz ? 1 : 0) - licht[i]) * k;
     }
 
+    const stil = ((z.stil | 0) % STIL.length + STIL.length) % STIL.length, sf = STIL[stil];
+    let pos = null;                             // Orte der Kugeln während des Loses
+    if (losen) {
+      pos = z.finger.map(f => lage(f, RR, 0));
+      if (z.lichtPlatz !== letzteLicht) { sprung(stil, z, pos, R, FARBEN); letzteLicht = z.lichtPlatz; }
+      if (stil === 3) flammen(z, pos, R, dt);
+    } else { vorherPos = null; letzteLicht = -2; }
+
     const unten = ergebnis ? 90 : 0;            // Platz für die Zeile mit Modus-Schalter und „Nochmal“
     const GRUND = R * 2.3;                      // Gewinner samt Strahlen und Marke braucht mehr Rand
 
@@ -188,6 +342,8 @@ window.Zeichner = (function () {
       if (!ergLage || ergLage.schl !== schl) ergLage = { schl, p: ergebnisLagen(z, R, RR, GRUND, unten) };
       LP = ergLage.p;
     } else ergLage = null;
+
+    effektHinten(stil, z, pos, R, losen);
 
     // Glanz und Strahlen des Gewinners zuerst: Sie liegen hinter allen Kugeln
     if (ergebnis && z.gewinnerPlatz >= 0) {
@@ -218,10 +374,10 @@ window.Zeichner = (function () {
         kugel(x, y, R * pop, col, 1);
       } else if (losen) {
         const l = licht[i];
-        if (l > 0.02) schein(x, y, R, l);
+        if (l > 0.02) schein(x, y, R, l, sf.rgb);
         const sz = 1 + 0.12 * l;
         kugel(x, y, R * sz, col, 0.82 + 0.18 * l);
-        if (l > 0.05) ring(x, y, RR * sz, 3 + 2 * l, GOLD, l);
+        if (l > 0.05) { if (stil === 5) bunterRing(x, y, RR * sz, l, z.t, i); else ring(x, y, RR * sz, 3 + 2 * l, sf.ring, l); }
       } else {
         const alter = z.ergebnisZeit;
         if (gewinner) {
@@ -246,6 +402,8 @@ window.Zeichner = (function () {
         }
       }
     }
+
+    effektVorn(z, dt);
 
     // Funken beim Ergebnis
     if (ergebnis && !funkenGezuendet && !reduziert && z.gewinnerPlatz >= 0) {

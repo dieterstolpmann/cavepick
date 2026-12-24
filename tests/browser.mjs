@@ -108,6 +108,46 @@ try {
   z = await zustand();
   pruefe('Nochmal führt zurück auf Anfang', z.phase === 'warten' && z.n === 0, z.phase);
 
+  // 3b. Alle sechs Los-Effekte nacheinander erzwingen: jeder läuft bis zum Ergebnis, Foto mitten im Los
+  const stilNamen = ['kegel', 'blitz', 'sonar', 'feuer', 'sterne', 'disco'];
+  const fehlerVorher = konsole.length;
+  for (let k = 0; k < 6; k++) {
+    await auswerten(`CAVEpick.pruefhilfe.stilFest = ${k}`);
+    await beruehre('touchStart', sechs.slice(0, 4));
+    await warte(3300);                                   // Countdown (3 s) vorbei
+    await warte(1700); await foto('30-stil-' + (k + 1) + '-' + stilNamen[k]);
+    const gewaehlt = await auswerten('CAVEpick.stil()');
+    pruefe('Effekt ' + (k + 1) + ' (' + stilNamen[k] + ') ist beim Los aktiv', gewaehlt === k, 'stil=' + gewaehlt);
+    await warte(1700);
+    pruefe('Effekt ' + (k + 1) + ' (' + stilNamen[k] + ') endet im Ergebnis', (await zustand()).phase === 'ergebnis');
+    await beruehre('touchEnd'); await klicke('nochmal'); await warte(250);
+  }
+  await auswerten('CAVEpick.pruefhilfe.stilFest = null');
+  pruefe('keine Fehler in der Konsole während der sechs Effekte', konsole.length === fehlerVorher, konsole.slice(fehlerVorher).join(' | '));
+
+  // 3c. Hintergrund bei jeder Runde wechseln (Einstellung im Menü, standardmäßig aus)
+  pruefe('Hintergrund wechselt nicht von allein (Einstellung aus)', await auswerten("CAVEpick.einstellungen.hgWechsel === false && Hintergrund.aktuell() === CAVEpick.einstellungen.hintergrund"));
+  await klicke('menueKnopf'); await warte(300);
+  pruefe('Schalter „Hintergrund wechseln“ steht im Menü', await auswerten("!!document.querySelector('input[data-key=hgWechsel]')"));
+  await auswerten("document.querySelector('input[data-key=hgWechsel]').click()"); await warte(200);
+  pruefe('Schalter „Hintergrund wechseln“ wird gemerkt', await auswerten("CAVEpick.einstellungen.hgWechsel === true && JSON.parse(localStorage.getItem('cavepick.einstellungen')).hgWechsel === true"));
+  await auswerten("document.querySelector('[data-tun=schliessen]').click()"); await warte(400);
+  const hgVor = await auswerten('Hintergrund.aktuell()');
+  const folge = [hgVor];
+  for (let r = 0; r < 3; r++) {
+    await beruehre('touchStart', sechs.slice(0, 2));
+    await warte(800);                                         // Countdown läuft: Hintergrund ist gewechselt
+    folge.push(await auswerten('Hintergrund.aktuell()'));
+    await warte(6800);
+    await beruehre('touchEnd'); await klicke('nochmal'); await warte(300);
+  }
+  pruefe('Hintergrund wechselt in jeder Runde auf ein anderes Bild', folge.every((x, i) => i === 0 || x !== folge[i - 1]), folge.join(' > '));
+  pruefe('gewählter Hintergrund bleibt dabei gespeichert', await auswerten("CAVEpick.einstellungen.hintergrund === 'tisch'"));
+  await klicke('menueKnopf'); await warte(300);
+  await auswerten("document.querySelector('input[data-key=hgWechsel]').click()"); await warte(700);
+  pruefe('Ausschalten bringt das gewählte Bild zurück', await auswerten("Hintergrund.aktuell() === 'tisch' && !CAVEpick.einstellungen.hgWechsel"), await auswerten("JSON.stringify({ aktuell: Hintergrund.aktuell(), gewaehlt: CAVEpick.einstellungen.hintergrund, wechsel: CAVEpick.einstellungen.hgWechsel, css: getComputedStyle(document.getElementById('hg')).backgroundImage.slice(-30) })"));
+  await auswerten("document.querySelector('[data-tun=schliessen]').click()"); await warte(400);
+
   // 5. Neue Runde durch erneutes Auflegen nach dem Ergebnis (ohne Knopf)
   await beruehre('touchStart', sechs.slice(0, 3));
   await warte(3400); await warte(3200);
@@ -167,7 +207,7 @@ try {
   pruefe('Menü schließt', await auswerten("document.getElementById('menue').hidden"));
 
   // 8b. Hintergrund: Vorgabe, Auswahl, eigenes Bild (auch nach Neustart), Entfernen
-  pruefe('Vorgabe-Hintergrund ist der Holztisch', await auswerten("CAVEpick.einstellungen.hintergrund === 'tisch' && getComputedStyle(document.getElementById('hg')).backgroundImage.includes('tisch.jpg')"));
+  pruefe('Vorgabe-Hintergrund ist der Holztisch', await auswerten("CAVEpick.einstellungen.hintergrund === 'tisch' && getComputedStyle(document.getElementById('hg')).backgroundImage.includes('tisch.jpg')"), await auswerten("JSON.stringify({ aktuell: Hintergrund.aktuell(), gewaehlt: CAVEpick.einstellungen.hintergrund, css: getComputedStyle(document.getElementById('hg')).backgroundImage.slice(-30) })"));
   await foto('20-hintergrund-tisch-dunkel');
   await klicke('menueKnopf'); await warte(300);
   await auswerten("document.querySelector('[data-hg=landschaft]').click()"); await warte(500);
@@ -180,6 +220,21 @@ try {
   await auswerten("document.querySelector('.hg-gitter').scrollIntoView({ block: 'center' })"); await warte(300); await foto('22-menue-hintergrund-auswahl');
   await auswerten("document.querySelector('[data-hg=ohne]').click()"); await warte(300);
   pruefe('Hintergrund „Ohne“ entfernt das Bild', await auswerten("getComputedStyle(document.getElementById('hg')).backgroundImage === 'none' && !document.documentElement.classList.contains('mit-hg')"));
+  // alle mitgelieferten Hintergründe: Kachel da, Bild lädt, Auswahl wirkt
+  const hgNamen = ['tisch', 'karte', 'landschaft', 'pastell', 'aquarell', 'wiese', 'nacht', 'holzschnitt'];
+  pruefe('Menü zeigt Kacheln für alle 8 Hintergründe', await auswerten(`${JSON.stringify(hgNamen)}.every(n => !!document.querySelector('[data-hg=' + n + ']'))`));
+  const hgOk = [];
+  for (const n of hgNamen) {
+    await auswerten(`document.querySelector('[data-hg=${n}]').click()`); await warte(250);
+    hgOk.push(await auswerten(`getComputedStyle(document.getElementById('hg')).backgroundImage.includes('${n}.jpg') && Hintergrund.aktuell() === '${n}' && fetch('img/hg/${n}.jpg').then(r => r.ok && r.headers.get('content-type').includes('jpeg'))`) ? n : '!' + n);
+  }
+  pruefe('alle 8 Hintergründe lassen sich wählen und laden', hgOk.every(x => !x.startsWith('!')), hgOk.join(','));
+  pruefe('Nacht-Hintergrund meldet sich dem Spielfeld (data-bild)', await auswerten("document.querySelector('[data-hg=nacht]').click(), true") && await (async () => { await warte(250); return auswerten("document.documentElement.dataset.bild === 'nacht'"); })());
+  await auswerten("document.querySelector('[data-tun=schliessen]').click()"); await warte(300);
+  await beruehre('touchStart', sechs.slice(0, 4)); await warte(1500); await foto('23-nacht-countdown');
+  await beruehre('touchEnd'); await warte(300);
+  await klicke('menueKnopf'); await warte(300);
+  await auswerten("document.querySelector('[data-hg=ohne]').click()"); await warte(300);
   const eigen = await auswerten(`(async () => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1600; const x = c.getContext('2d');
     x.fillStyle = '#2a6f4f'; x.fillRect(0, 0, 2400, 1600); x.fillStyle = '#f4b31e'; x.fillRect(200, 200, 600, 600);
     const blob = await new Promise(r => c.toBlob(r, 'image/png')); const ok = await Hintergrund.eigenes(new File([blob], 'test.png', { type: 'image/png' }));
@@ -200,6 +255,17 @@ try {
   await warte(2500); await warte(1800); await foto('16-dunkel-losen');
   await warte(2800); await foto('17-dunkel-ergebnis');
   await beruehre('touchEnd');
+
+  // 8b. Nach einem Update zeigt die App einmal „Was ist neu“ (im Test mit ?neu=an erzwungen)
+  await auswerten("history.replaceState(null, '', location.pathname)");
+  await senden('Page.navigate', { url: adresse + '?splash=aus&neu=an&sw=aus' });
+  await warte(1800);
+  pruefe('„Was ist neu“ öffnet sich nach einem Update von selbst', await auswerten("!document.getElementById('menue').hidden && document.querySelectorAll('#menue .g-text li').length >= 4"));
+  pruefe('„Was ist neu“ ist für diese Version gemerkt', await auswerten("CAVEpick.einstellungen.neuGesehen === MARKE.version"));
+  await foto('31-was-ist-neu');
+  await auswerten("history.back()"); await warte(250); await auswerten("history.back()"); await warte(300);
+  await senden('Page.navigate', { url: adresse + '?splash=aus&neu=aus&sw=aus' });
+  await warte(800);
 
   // 9. Ton: läuft ohne Fehler
   const ton = await auswerten("(async () => { Ton.freischalten(); await new Promise(r => setTimeout(r, 300)); const b = Ton.bereit(); Ton.musikStart(1500, Runde.sprungZeiten(4, 1500)); await new Promise(r => setTimeout(r, 1700)); Ton.ping(); Ton.musikStopp(); return b; })()");

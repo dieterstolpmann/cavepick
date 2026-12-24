@@ -11,7 +11,9 @@
     wach: true,             // Bildschirm anlassen
     startbild: true,
     hintergrund: 'tisch',   // 'ohne', 'tisch', 'karte', 'landschaft' oder 'eigen'
-    hgEigen: false          // liegt ein eigenes Bild im Gerätespeicher?
+    hgEigen: false,         // liegt ein eigenes Bild im Gerätespeicher?
+    hgWechsel: false,       // bei jeder neuen Runde ein anderes Hintergrundbild
+    neuGesehen: ''          // Version, für die „Was ist neu“ schon einmal gezeigt wurde
   };
   let gespeichert = {};
   try { gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL)) || {}; } catch (e) { /* kein Speicher */ }

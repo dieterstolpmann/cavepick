@@ -34,6 +34,7 @@ window.Menue = (function () {
     const plus = svg('<path d="M12 5v14M5 12h14"/>', 22);
     return '<div class="g-breit"><div class="g-kopf"><span class="m"><b>' + esc(t('hintergrund')) + '</b><small>' + esc(t('hintergrundUnter')) + '</small></span></div>'
       + '<div class="hg-gitter">' + kachel('ohne', '', '') + kachel('tisch', bild('tisch')) + kachel('karte', bild('karte')) + kachel('landschaft', bild('landschaft'))
+      + ['pastell', 'aquarell', 'wiese', 'nacht', 'holzschnitt'].map(n => kachel(n, bild(n))).join('')
       + kachel('eigen', '', E.hgEigen ? '' : plus) + '</div>'
       + (hgFehler ? '<p class="hg-fehler" role="alert">' + esc(t('hgFehler')) + '</p>' : '') + '</div>'
       + zeile('hgWaehlen', 'laden', t('hgWaehlen'), t('hgWaehlenUnter'))
@@ -56,6 +57,7 @@ window.Menue = (function () {
         + abschnitt(t('einstellungen')) + karte(
           wahl(t('countdown'), '', zeiten, t('countdownUnter'))
           + hintergrundBlock()
+          + schalter('hgWechsel', t('hgWechsel'), t('hgWechselUnter'))
           + schalter('ton', t('ton'), t('tonUnter'))
           + (navigator.vibrate ? schalter('vibration', t('vibration'), t('vibrationUnter')) : '')
           + (navigator.wakeLock ? schalter('wach', t('wach'), t('wachUnter')) : '')
@@ -123,6 +125,13 @@ window.Menue = (function () {
     history.pushState({ sk: 'menue' }, '');
     zeige('start');
   }
+  // „Was ist neu“ direkt öffnen (nach einem Update); zurück führt ins Menü, noch einmal zurück ins Spiel
+  function neuOeffnen() {
+    if (ansicht) return;
+    history.pushState({ sk: 'menue' }, '');
+    history.pushState({ sk: 'menue-neu' }, '');
+    zeige('neu');
+  }
   function schliessenOhneVerlauf() {
     ansicht = null; el.hidden = true; el.innerHTML = '';
     if (beiZu) beiZu();
@@ -174,6 +183,7 @@ window.Menue = (function () {
 
   return {
     oeffnen,
+    neuOeffnen,
     offen: () => !!ansicht,
     beiZu: f => { beiZu = f; },
     beiAenderung: f => { beiAenderung = f; }

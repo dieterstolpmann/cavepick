@@ -185,3 +185,23 @@ test('Meldungen: Phasenwechsel kommen in der richtigen Reihenfolge', () => {
   const phasen = ereignisse.filter(e => e[0] === 'phase').map(e => e[1].phase);
   assert.deepEqual(phasen, ['zaehlen', 'losen', 'ergebnis']);
 });
+
+test('Los-Effekt: nie derselbe zweimal hintereinander, jeder kommt vor, Grenzen halten', () => {
+  const gesehen = new Set();
+  let letzter = -1;
+  for (let i = 0; i < 3000; i++) {
+    const s = Runde.naechsterStil(letzter, 6);
+    assert.ok(Number.isInteger(s) && s >= 0 && s < 6, 'Stil ' + s);
+    assert.notEqual(s, letzter, 'zweimal derselbe Stil in Runde ' + i);
+    gesehen.add(s); letzter = s;
+  }
+  assert.equal(gesehen.size, 6);
+  // jeder andere Stil ist gleich wahrscheinlich (grobe Prüfung)
+  const zaehler = new Array(6).fill(0);
+  for (let i = 0; i < 6000; i++) zaehler[Runde.naechsterStil(2, 6)]++;
+  assert.equal(zaehler[2], 0);
+  for (const k of [0, 1, 3, 4, 5]) assert.ok(zaehler[k] > 900 && zaehler[k] < 1500, 'Stil ' + k + ': ' + zaehler[k]);
+  // Randfälle
+  assert.equal(Runde.naechsterStil(0, 1), 0);
+  assert.ok(Runde.naechsterStil(99, 6) < 6);
+});

@@ -13,7 +13,7 @@ https://dieterstolpmann.github.io/cavepick/
 Wie viele Finger gleichzeitig erkannt werden, bestimmt die Touch-Hardware des Geräts, nicht die App (iPhones meist bis 5, viele Android-Geräte und iPads bis 10).
 Oben links zählt die App live mit, wie viele Finger sie sieht.
 
-Entwicklungsversion (0.1.1).
+Entwicklungsversion (0.2.0).
 
 ## Entwickeln
 
