@@ -179,7 +179,7 @@ window.Zeichner = (function () {
       for (let i = 0; i < n; i++) licht[i] += ((i === z.lichtPlatz ? 1 : 0) - licht[i]) * k;
     }
 
-    const unten = ergebnis ? 150 : 0;           // Platz für „Nochmal“ und den Modus-Schalter
+    const unten = ergebnis ? 90 : 0;            // Platz für die Zeile mit Modus-Schalter und „Nochmal“
     const GRUND = R * 2.3;                      // Gewinner samt Strahlen und Marke braucht mehr Rand
 
     let LP = null;                              // Orte der Kugeln im Ergebnis (nach dem Auseinanderrücken)

@@ -38,15 +38,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; justify-items: center; gap: .6rem;
   padding: 0 16px calc(env(safe-area-inset-bottom) + 14px); pointer-events: none; }
 #unten > * { pointer-events: auto; }
-#menueKnopf.gesperrt, #unten.gesperrt, #unten.gesperrt > * { pointer-events: none; }
+#reihe { display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; max-width: 560px; pointer-events: none; }
+#reihe > * { pointer-events: auto; }
+#menueKnopf.gesperrt, #unten.gesperrt, #unten.gesperrt * { pointer-events: none; }
 #menueKnopf.gesperrt { opacity: .5; }
 
 #modus { display: flex; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 999px; padding: 3px; }
-#modus button { min-height: 44px; padding: 0 1.1rem; border-radius: 999px; font-size: .9rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+#modus button { min-height: 36px; padding: 0 .85rem; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--text); white-space: nowrap; }
 #modus button.an { background: var(--knopf); color: var(--knopf-text); font-weight: 700; }
 #modus.inaktiv { opacity: .45; }
-#nochmal { min-height: 52px; padding: 0 2.2rem; border-radius: 999px; background: var(--knopf); color: var(--knopf-text); font-size: 1.15rem; font-weight: 800;
-  box-shadow: 0 4px 14px rgba(42, 28, 18, .35); animation: auf .35s ease both; }
+#nochmal { min-height: 42px; padding: 0 1.3rem; border-radius: 999px; background: var(--knopf); color: var(--knopf-text); font-size: .95rem; font-weight: 800; white-space: nowrap;
+  margin-left: auto; box-shadow: 0 3px 10px rgba(42, 28, 18, .35); animation: auf .35s ease both; }
 @keyframes auf { from { transform: translateY(14px); opacity: 0; } }
 #tonHinweis { margin: 0; padding: .3rem .8rem; border-radius: 999px; background: var(--flaeche); border: 1px solid var(--linie); font-size: .8rem; color: var(--leise); }
 
