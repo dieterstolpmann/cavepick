@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>CAVEpick</title>
+  <meta name="theme-color" content="#f5efe4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CAVEpick">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="stylesheet" href="css/geruest.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/geruest.js"></script>
+  <script>Geruest.start({ app: 'cavepick', farbe: { hell: '#f5efe4', dunkel: '#1c1511' } });</script>
+</head>
+<body>
+  <div id="splash" class="splash" role="status">
+    <div class="splash-oben">
+      <h2 class="splash-titel" id="splashTitel">CAVEpick</h2>
+      <p class="splash-slogan" data-text="splashSlogan">Wer fängt an? Die Höhle entscheidet.</p>
+      <p class="splash-bedeutung" id="splashBedeutung"></p>
+    </div>
+    <img class="splash-icon" src="img/icon-512.png" alt="" width="512" height="512" draggable="false">
+    <div class="splash-unten">
+      <p class="splash-zweck" data-text="splashZweck">Alle legen einen Finger auf: Die Höhle lost aus, wer anfängt und wer wann dran ist.</p>
+      <div class="splash-hold" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 24C6 13 14 5 24 5s18 8 18 19"/><path d="M11 24c0-8 5-14 13-14s13 6 13 14c0 6-1 10-3 14"/>
+          <path d="M16 38c1-3 2-6 2-10 0-4 2-7 6-7s6 3 6 7c0 5-1 9-3 13"/><path d="M22 44c1-3 2-6 2-10 0-2-.2-4-.2-5"/>
+          <path d="M11 33c0 3-.5 5-1.5 8"/><path d="M6 30c0 4-.5 7-1.5 10"/>
+        </svg>
+        <span data-text="splashHold">Hold</span>
+      </div>
+      <p class="splash-fuss"><span data-text="splashFuss">2026 by Dieter Stolpmann with Claude Code</span> · <span id="splashVersion"></span></p>
+    </div>
+  </div>
+
+  <div id="hg" aria-hidden="true"></div>
+  <canvas id="feld"></canvas>
+  <div id="anzeige" aria-live="polite">
+    <p id="zahl"></p>
+    <p id="hinweis"></p>
+    <p id="zaehler" hidden></p>
+    <img id="wasserzeichen" src="img/icon-192.png" alt="" draggable="false" hidden>
+    <p id="meldung" hidden></p>
+  </div>
+
+  <button id="menueKnopf" class="g-rund" type="button">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+
+  <div id="unten">
+    <button id="nochmal" type="button" hidden></button>
+    <p id="tonHinweis" hidden></p>
+    <div id="modus" role="group">
+      <button type="button" id="modusErster" data-modus="erster"></button>
+      <button type="button" id="modusReihenfolge" data-modus="reihenfolge"></button>
+    </div>
+  </div>
+
+  <div id="menue" hidden></div>
+  <input id="hgDatei" type="file" accept="image/*" hidden>
+
+  <script src="js/marke.js"></script>
+  <script src="lang/de.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/hintergrund.js"></script>
+  <script src="js/splash.js"></script>
+  <script src="js/runde.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/zeichnen.js"></script>
+  <script src="js/beruehrung.js"></script>
+  <script src="js/menue.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

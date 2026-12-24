@@ -1,0 +1,17 @@
+{
+  "name": "CAVEpick",
+  "short_name": "CAVEpick",
+  "description": "Cleveres Auslosen Vom Ersten – wer fängt an, wer ist wann dran",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#f5efe4",
+  "background_color": "#f5efe4",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
