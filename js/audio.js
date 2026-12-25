@@ -2,7 +2,7 @@
 // Browser lassen Ton erst nach einer Berührung zu, die der Finger LOSLÄSST (iPhone und Android-Chrome):
 // freischalten() wird deshalb bei jedem pointerup/touchend aufgerufen. Das Bild wartet nie auf den Ton.
 window.Ton = (function () {
-  let ctx = null, entsperrt = false, musik = null;
+  let ctx = null, entsperrt = false, musik = null, lautstaerkeFaktor = 1;
 
   function holen() {
     if (ctx) return ctx;
@@ -221,10 +221,10 @@ window.Ton = (function () {
     if (!bereit()) return;
     const st = STILE[(stil | 0) % ANZAHL_STILE] || STILE[0];
     const c = ctx, t0 = c.currentTime + 0.05, d = dauerMs / 1000;
-    const meister = c.createGain();
+    const meister = c.createGain(), spitze = 0.5 * lautstaerkeFaktor;
     meister.gain.setValueAtTime(0.0001, t0);
-    meister.gain.exponentialRampToValueAtTime(0.5, t0 + 0.35);
-    meister.gain.setValueAtTime(0.5, t0 + d - 0.35);
+    meister.gain.exponentialRampToValueAtTime(spitze, t0 + 0.35);
+    meister.gain.setValueAtTime(spitze, t0 + d - 0.35);
     meister.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.1);
     const filter = c.createBiquadFilter();
     filter.type = 'lowpass';
@@ -254,7 +254,7 @@ window.Ton = (function () {
     if (!bereit()) return;
     const c = ctx, t0 = c.currentTime + 0.02;
     const meister = c.createGain();
-    meister.gain.value = 0.42;
+    meister.gain.value = 0.42 * lautstaerkeFaktor;
     meister.connect(c.destination);
     [[880, 0], [1318.5, 0.13]].forEach(function (n) {
       [[1, 0.32, 1.7], [2.0, 0.14, 1.1], [3.01, 0.08, 0.7], [4.2, 0.04, 0.4]].forEach(function (p) {
@@ -263,5 +263,21 @@ window.Ton = (function () {
     });
   }
 
-  return { freischalten: freischalten, bereit: bereit, unterstuetzt: unterstuetzt, musikStart: musikStart, musikStopp: musikStopp, ping: ping, stile: ANZAHL_STILE };
+  // Kurzes „Tock“ in zwei fallenden Tönen: Der Countdown beginnt neu, weil sich die Fingerzahl geändert hat
+  function tick() {
+    if (!bereit()) return;
+    const c = ctx, t0 = c.currentTime + 0.01;
+    const meister = c.createGain();
+    meister.gain.value = 0.5 * lautstaerkeFaktor;
+    meister.connect(c.destination);
+    note(c, meister, 'triangle', 392, t0, 0.1, 0.16);
+    note(c, meister, 'triangle', 294, t0 + 0.08, 0.14, 0.16);
+  }
+  // Prozent aus den Einstellungen (10 bis 150); 100 = so laut wie bisher
+  function lautstaerke(prozent) {
+    const p = Number(prozent);
+    lautstaerkeFaktor = (isFinite(p) ? Math.max(10, Math.min(150, p)) : 100) / 100;
+  }
+
+  return { freischalten: freischalten, bereit: bereit, unterstuetzt: unterstuetzt, musikStart: musikStart, musikStopp: musikStopp, ping: ping, tick: tick, lautstaerke: lautstaerke, stile: ANZAHL_STILE };
 })();

@@ -41,6 +41,13 @@ window.Menue = (function () {
       + (E.hgEigen ? zeile('hgEntfernen', 'besen', t('hgEntfernen')) : '');
   }
 
+  // Lautstärke von Musik und Ping: Schieber von 10 bis 150 Prozent (100 = Grundeinstellung)
+  function lautstaerkeBlock() {
+    return '<div class="g-breit"><div class="g-kopf"><span class="m"><b>' + esc(t('lautstaerke')) + '</b><small>' + esc(t('lautstaerkeUnter')) + '</small></span>'
+      + '<span class="g-wert" id="lautWert">' + E.lautstaerke + ' %</span></div>'
+      + '<input type="range" class="regler" min="10" max="150" step="10" value="' + E.lautstaerke + '" data-regler="lautstaerke" aria-label="' + esc(t('lautstaerke')) + '"></div>';
+  }
+
   // ---- Ansichten ----
   function start() {
     const sprachen = i18n.sprachen().map(s => knopf('sprache', s, window.SPRACHEN[s]._name, i18n.aktuelle() === s)).join('');
@@ -59,6 +66,7 @@ window.Menue = (function () {
           + hintergrundBlock()
           + schalter('hgWechsel', t('hgWechsel'), t('hgWechselUnter'))
           + schalter('ton', t('ton'), t('tonUnter'))
+          + lautstaerkeBlock()
           + (navigator.vibrate ? schalter('vibration', t('vibration'), t('vibrationUnter')) : '')
           + (navigator.wakeLock ? schalter('wach', t('wach'), t('wachUnter')) : '')
           + schalter('startbild', t('startbild'), t('startbildUnter')))
@@ -171,6 +179,21 @@ window.Menue = (function () {
     E[s.dataset.key] = s.checked;
     store.sichern();
     if (beiAenderung) beiAenderung(s.dataset.key);
+  });
+  // Schieber: beim Ziehen nur die Zahl zeigen, beim Loslassen merken und kurz vorhören
+  el.addEventListener('input', e => {
+    const r = e.target.closest('input[data-regler]');
+    if (!r) return;
+    E[r.dataset.regler] = Number(r.value);
+    const w = el.querySelector('#lautWert');
+    if (w) w.textContent = r.value + ' %';
+  });
+  el.addEventListener('change', e => {
+    const r = e.target.closest('input[data-regler]');
+    if (!r) return;
+    E[r.dataset.regler] = Number(r.value);
+    store.sichern();
+    if (beiAenderung) beiAenderung(r.dataset.regler);
   });
   document.addEventListener('cavepick:sprache', zeichne);
   document.getElementById('hgDatei').addEventListener('change', async e => {

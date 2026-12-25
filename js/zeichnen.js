@@ -14,6 +14,7 @@ window.Zeichner = (function () {
   // Los-Effekte: Wellen (Sonar), Bahnen (Blitz, Sternschnuppe), Teilchen (Flammen, Konfetti, Glitzer)
   let wellen = [], bahnen = [], teil = [];
   let vorherPos = null, letzteLicht = -2, blitzT = -1e9, letzteBahn = -1e9, letzteWelle = -1e9, regen = 0;
+  let zuckT = -1e9;   // Zeitpunkt, an dem der Countdown wegen einer geänderten Fingerzahl neu begann (Ring zuckt kurz)
   // Farben je Stil: rgb = Leuchten unter der Kugel, ring = Farbe des Rings um die leuchtende Kugel
   const STIL = [
     { rgb: '255,214,102', ring: GOLD },        // 0 Lichtkegel
@@ -112,15 +113,6 @@ window.Zeichner = (function () {
     c.lineJoin = 'round'; c.lineWidth = Math.max(3, groesse * 0.16); c.strokeStyle = TINTE;
     c.strokeText(text, x, y);
     c.fillStyle = '#fff'; c.fillText(text, x, y);
-    c.globalAlpha = 1;
-  }
-  // Kleine Marke am Ring: bleibt sichtbar, auch wenn der Finger die Mitte der Kugel verdeckt
-  function plakette(text, x, y, r, alpha) {
-    c.globalAlpha = alpha;
-    c.fillStyle = '#FFF6E2'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-    c.strokeStyle = TINTE; c.lineWidth = 2.5; c.stroke();
-    c.font = '800 ' + (r * 1.25) + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = TINTE; c.fillText(text, x, y + r * 0.04);
     c.globalAlpha = 1;
   }
   function strahlen(x, y, r, t, alpha) {
@@ -272,6 +264,24 @@ window.Zeichner = (function () {
     }
   }
 
+  // Einladung auf dem leeren Feld: drei gestrichelte Ringe, jeder mit einer leisen Welle, zeigen, wo Finger hinkommen.
+  // z.einladung (0 bis 1) blendet sie ein; ohne Bewegung (reduzierte Bewegung) stehen sie ruhig da.
+  const EINLADUNG = [[0.27, 0.66], [0.73, 0.66], [0.5, 0.79]];
+  function einladung(z) {
+    const a = z.einladung || 0;
+    if (a < 0.01) return;
+    const RR = radius(3) * 1.3;
+    EINLADUNG.forEach((p, i) => {
+      const x = p[0] * w, y = klemme(p[1] * h, RR + 10, Math.max(RR + 10, h - 100 - RR));
+      const welle = reduziert ? 0 : (z.t * 0.00045 + i / 3) % 1;
+      c.setLineDash([9, 9]);
+      ring(x, y, RR * (1 + (reduziert ? 0 : 0.04 * Math.sin(z.t * 0.003 + i * 2))), 2.5, farbe.text, 0.5 * a);
+      c.setLineDash([]);
+      if (!reduziert) ring(x, y, RR * (1 + welle * 0.8), 2, farbe.text, 0.38 * (1 - welle) * a);
+      c.globalAlpha = 0.07 * a; c.fillStyle = farbe.text; c.beginPath(); c.arc(x, y, RR * 0.55, 0, TAU); c.fill(); c.globalAlpha = 1;
+    });
+  }
+
   // Im Ergebnis liegen die Kugeln dort, wo die Finger waren, aber nie übereinander: Berühren sich zwei, rücken sie auseinander.
   let ergLage = null;
   function ergebnisLagen(z, R, RR, GRUND, unten) {
@@ -311,7 +321,11 @@ window.Zeichner = (function () {
     gluten(dt, z.t, losen ? 3.2 : 1, losen ? 1.5 : ergebnis ? 1.2 : 1);
 
     const n = z.finger.length;
-    if (!n) { erst.clear(); licht = []; funken = []; funkenGezuendet = false; wellen = []; bahnen = []; teil = []; vorherPos = null; letzteLicht = -2; return; }
+    if (!n) {
+      erst.clear(); licht = []; funken = []; funkenGezuendet = false; wellen = []; bahnen = []; teil = []; vorherPos = null; letzteLicht = -2;
+      if (z.phase === 'warten') einladung(z);
+      return;
+    }
     const R = radius(n), RR = R * 1.3;
     const FARBEN = window.Runde.FARBEN;
 
@@ -350,7 +364,14 @@ window.Zeichner = (function () {
       const g = LP[z.gewinnerPlatz];
       schein(g.x, g.y, R * 1.35, 0.9 + (reduziert ? 0 : 0.1 * Math.sin(z.t * 0.004)));
       strahlen(g.x, g.y, R * 1.35, z.t, klemme(z.ergebnisZeit / 300, 0, 1));
+      // Goldene Ringe laufen vom Gewinner nach außen, damit man ihn auch aus der Ferne findet
+      if (!reduziert) for (let k = 0; k < 2; k++) {
+        const u = (z.t / 1700 + k * 0.5) % 1;
+        ring(g.x, g.y, R * 1.35 * 1.3 + u * R * 2.8, 1 + 5 * (1 - u), GOLD, 0.75 * (1 - u) * klemme(z.ergebnisZeit / 400, 0, 1));
+      }
     }
+    // Zuck-Faktor des Countdown-Rings: 1 direkt nach der Änderung der Fingerzahl, fällt in 0,4 s auf 0
+    const zk = Math.max(0, 1 - (z.t - zuckT) / 400);
 
     // Reihenfolge: Gewinner zuletzt, damit seine Kugel oben liegt
     const reihe = z.finger.map((f, i) => i).sort((a, b) => (ergebnis && a === z.gewinnerPlatz) - (ergebnis && b === z.gewinnerPlatz));
@@ -360,13 +381,20 @@ window.Zeichner = (function () {
       const pop = reduziert ? 1 : ausBack(klemme((z.t - erst.get(f.id)) / 240, 0, 1));
       const gewinner = ergebnis && i === z.gewinnerPlatz;
       const [x, y] = ergebnis ? [LP[i].x, LP[i].y] : lage(f, RR, 0);
+      if (gewinner) {
+        // Der Rest des Bildes wird sanft abgedunkelt, nur die Umgebung des Gewinners bleibt hell (Gewinner liegt als letzte Kugel oben)
+        const gd = c.createRadialGradient(x, y, R * 3.4, x, y, Math.max(w, h) * 0.95);
+        gd.addColorStop(0, 'rgba(20,12,6,0)'); gd.addColorStop(1, 'rgba(20,12,6,' + (0.36 * klemme(z.ergebnisZeit / 500, 0, 1)).toFixed(3) + ')');
+        c.fillStyle = gd; c.fillRect(0, 0, w, h);
+      }
       const col = FARBEN[f.farbe % FARBEN.length];
 
       if (!losen && !ergebnis) {
         // Auflegen und Countdown: Ring um jeden Finger, der Fortschritt läuft als Bogen herum
         const atmen = reduziert ? 0 : 3 * Math.sin(z.t * 0.006 + i);
-        const rr = Math.max(1, RR * pop + atmen);   // nie negativ, auch im allerersten Bild der Kugel
+        const rr = Math.max(1, RR * pop + atmen + (reduziert ? 0 : 9 * zk));   // nie negativ, auch im allerersten Bild der Kugel
         ring(x, y, rr, 2, farbe.text, 0.35);
+        if (zk > 0.01 && z.phase === 'zaehlen') ring(x, y, rr + 6 + 14 * (1 - zk), 4, '#e0562f', 0.85 * zk);   // kurzer roter Hinweisring
         if (z.phase === 'zaehlen') {
           c.globalAlpha = 0.95; c.strokeStyle = farbe.text; c.lineWidth = 5; c.lineCap = 'round';
           c.beginPath(); c.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + z.fortschritt * TAU); c.stroke(); c.globalAlpha = 1;
@@ -389,7 +417,6 @@ window.Zeichner = (function () {
           c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(x - gr * 0.3, y - gr * 0.34, gr * 0.32, gr * 0.18, -0.7, 0, TAU); c.fill();
           if (z.modus === 'reihenfolge') {
             ziffer('1.', x, y, gr * 0.95, 1);
-            plakette('1.', x + gr * 1.32 * 0.72, y - gr * 1.32 * 0.72, R * 0.46, 1);
           }
         } else if (z.modus === 'erster') {
           kugel(x, y, R * 0.85, col, 0.28);
@@ -398,7 +425,6 @@ window.Zeichner = (function () {
           ring(x, y, RR, 2, farbe.text, 0.35);
           kugel(x, y, R, col, 1);
           ziffer(f.rang + '.', x, y, R * 0.95, a);
-          plakette(f.rang + '.', x + RR * 0.72, y - RR * 0.72, R * 0.42, a);
         }
       }
     }
@@ -423,5 +449,5 @@ window.Zeichner = (function () {
     c.globalAlpha = 1;
   }
 
-  return { start, bild, radius, groesse: () => ({ w, h }) };
+  return { start, bild, radius, zucken: t => { zuckT = t; }, groesse: () => ({ w, h }) };
 })();

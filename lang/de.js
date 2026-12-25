@@ -14,7 +14,14 @@ window.SPRACHEN.de = {
   hinweisWarten: 'Alle legen einen Finger auf',
   hinweisEiner: 'Noch ein Finger fehlt',
   hinweisZaehlen: 'Finger liegen lassen',
+  hinweisNeu: 'Countdown beginnt neu',
   hinweisLosen: 'Das CAVEorakel entscheidet …',
+  randHinweis: 'Bitte etwas weiter vom Rand auflegen',
+  updateHinweis: 'Neue Version bereit: zum Laden antippen',
+  // Ansage für Screenreader (Farben in der Reihenfolge der Kugelfarben)
+  farbNamen: ['blaue Kugel', 'rote Kugel', 'grüne Kugel', 'violette Kugel', 'türkise Kugel', 'pinke Kugel', 'braune Kugel', 'graublaue Kugel', 'olivgrüne Kugel', 'fliederfarbene Kugel'],
+  ansageErster: 'Es beginnt: {farbe}.',
+  ansageReihenfolge: 'Reihenfolge: {liste}.',
   fingerErkannt: { eins: '1 Finger erkannt', mehr: '{n} Finger erkannt' },
   maximum: 'Mehr als {n} Finger gehen nicht.',
   modusErster: 'Nur Erster',
@@ -45,6 +52,8 @@ window.SPRACHEN.de = {
   sekunden: '{n} s',
   ton: 'Musik und Ton',
   tonUnter: 'Leise Musik beim Losen und ein Ping beim Ergebnis',
+  lautstaerke: 'Lautstärke',
+  lautstaerkeUnter: 'Wie laut Musik und Ping sind. 100 % ist die Grundeinstellung.',
   vibration: 'Vibration',
   vibrationUnter: 'Nur auf Android-Geräten möglich',
   wach: 'Bildschirm anlassen',
@@ -91,10 +100,11 @@ window.SPRACHEN.de = {
   hilfeT7: 'Hintergrund',
   hilfeA7: 'Im Menü unter „Einstellungen“ wählst du ein Hintergrundbild, auch ein eigenes Foto von deinem Gerät. Im dunklen Aussehen wird das Bild abgedunkelt.',
   hilfeT6: 'Tipps',
-  hilfeA6: 'Lege das Gerät flach auf den Tisch. Am Bildschirmrand fangen Android und iPhone Wischgesten ab, deshalb gehören die Finger eher in die Mitte. Der Ton startet auf manchen Geräten erst nach dem ersten Antippen. Stumm geschaltete Geräte bleiben still.',
+  hilfeA6: 'Lege das Gerät flach auf den Tisch. Am Bildschirmrand fangen Android und iPhone Wischgesten ab, deshalb gehören die Finger eher in die Mitte: Direkt am Rand legt die App keine Finger an und sagt es dir. Wenn die Fingerzahl sich ändert, während der Countdown läuft, zuckt der Ring kurz und der Countdown beginnt neu. Mit der Lautstärke im Menü regelst du Musik und Ping. Zeigt die App „Neue Version bereit“, tippe darauf, dann lädt sie die neue Fassung. Der Ton startet auf manchen Geräten erst nach dem ersten Antippen. Stumm geschaltete Geräte bleiben still.',
 
   // Was ist neu
   neuT: 'Version {v}',
+  neu_0_3_0: ['Einladung auf dem leeren Feld: Drei gestrichelte Ringe pulsieren sanft und zeigen, wo die Finger hinkommen. Sie verschwinden mit dem ersten Finger. Wer die App schon kennt, sieht sie erst nach einigen Sekunden.', 'Klareres Ergebnis: Der Gewinner leuchtet, pulsiert mit goldenen Ringen, der Rest des Bildes wird sanft abgedunkelt.', 'Ändert sich beim Countdown die Fingerzahl, zuckt der Ring, ein kurzer Ton erklingt und oben steht „Countdown beginnt neu“.', 'Neue Einstellung „Lautstärke“ für Musik und Ping.', 'Ist eine neue Version fertig, erscheint „Neue Version bereit“. Ein Tippen lädt sie, ohne die App zu schließen.', 'Finger ganz am Rand werden nicht angelegt, die App sagt dir Bescheid (am Rand fangen Geräte Wischgesten ab).', 'Das Ergebnis wird für Screenreader angesagt („Es beginnt: rote Kugel“).', 'In der Reihenfolge steht nur noch die große Ziffer in der Kugel, die kleine Nummer am Rand entfällt (sie war doppelt).', 'Menü: Unter „Weitere Apps“ steht jetzt nur noch „Alle Apps“ mit Link zur Übersichtsseite. Neue Apps erscheinen dort, ohne dass diese App ein Update braucht.'],
   neu_0_2_0: ['Sechs Los-Effekte, jeder mit eigener Musik: Lichtkegel, Blitz, Sonar-Wellen, Feuer mit Trommeln, Sternschnuppen und Disco. Bei jedem Los wählt das CAVEorakel zufällig einen, nie zweimal denselben hintereinander.', 'Neuer Spruch: „Wer fängt an? Das CAVEorakel entscheidet.“', 'Untere Leiste in einer Zeile und kleiner: links „Nur Erster / Reihenfolge“, rechts „Nochmal“.', 'Fünf neue Hintergründe: Pastell, Aquarell, Wiese, Nacht am Lagerfeuer und Holzschnitt.', 'Neue Einstellung „Hintergrund wechseln“: Bei jeder neuen Runde ein anderes Bild (aus).', 'Neues Symbol mit Lederhintergrund.', 'Nach einem Update zeigt die App einmal „Was ist neu“.'],
   neu_0_1_0: ['Erste Fassung: bis zu 10 Finger, Countdown, Los mit Lichtkegel und Ping.', 'Nur Erster oder komplette Reihenfolge, einstellbar unten.', 'Leise Musik beim Losen, Vibration auf Android, Bildschirm bleibt an.', 'Hintergrundbilder zur Auswahl, auch ein eigenes Bild von deinem Gerät.', 'Deutsch und Englisch, Hell und Dunkel.'],
 

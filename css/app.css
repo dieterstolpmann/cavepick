@@ -50,6 +50,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #nochmal { min-height: 42px; padding: 0 1.3rem; border-radius: 999px; background: var(--knopf); color: var(--knopf-text); font-size: .95rem; font-weight: 800; white-space: nowrap;
   margin-left: auto; box-shadow: 0 3px 10px rgba(42, 28, 18, .35); animation: auf .35s ease both; }
 @keyframes auf { from { transform: translateY(14px); opacity: 0; } }
+#updateHinweis { min-height: 40px; padding: 0 1rem; border-radius: 999px; background: var(--knopf); color: var(--knopf-text); font-size: .85rem; font-weight: 700;
+  box-shadow: 0 3px 10px rgba(42, 28, 18, .35); animation: auf .35s ease both; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.regler { width: 100%; height: 2rem; margin: 0; accent-color: var(--knopf); }
+.g-wert { flex: none; font-weight: 700; color: var(--leise); }
 #tonHinweis { margin: 0; padding: .3rem .8rem; border-radius: 999px; background: var(--flaeche); border: 1px solid var(--linie); font-size: .8rem; color: var(--leise); }
 
 /* ---- Hintergrundbild: liegt unter dem Spielfeld, ein Schleier sorgt für Lesbarkeit ---- */
@@ -114,5 +119,5 @@ ul.g-text li { margin-bottom: .4rem; }
 @keyframes splash-wachsen { from { transform: scale(.68); border-radius: 50%; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash, .splash *, #wasserzeichen, #nochmal { animation: none !important; transition: none !important; }
+  .splash, .splash *, #wasserzeichen, #nochmal, #updateHinweis { animation: none !important; transition: none !important; }
 }

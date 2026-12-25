@@ -1,7 +1,16 @@
 // Fingerverfolgung auf dem Spielfeld (Pointer Events). Nur Finger, die auf dem Spielfeld beginnen, zählen als Spieler:
 // Knöpfe und Menü liegen außerhalb, das Startbild fängt seine eigenen Berührungen ab.
-window.Beruehrung = function (feld, runde) {
+// optionen.rand: Breite des Randstreifens in Pixeln, in dem Finger (Touch/Stift) nicht angelegt werden. Am Rand fangen Android
+// und iPhone Wischgesten ab, und ein halb auf dem Rahmen liegender Finger wird ungenau erkannt. optionen.beiRand: wird dann gerufen.
+window.Beruehrung = function (feld, runde, optionen) {
   const gesehen = new Set();   // Finger, die auf dem Spielfeld liegen (auch die, die über dem Maximum waren)
+  const o = optionen || {};
+
+  function amRand(e) {
+    if (!o.rand || e.pointerType === 'mouse') return false;
+    const r = feld.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    return x < o.rand || y < o.rand || x > r.width - o.rand || y > r.height - o.rand;
+  }
 
   function lage(e) {
     const r = feld.getBoundingClientRect();
@@ -10,6 +19,7 @@ window.Beruehrung = function (feld, runde) {
   function auf(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
+    if (amRand(e)) { if (o.beiRand) o.beiRand(); return; }
     try { feld.setPointerCapture(e.pointerId); } catch (x) { /* nicht überall möglich */ }
     gesehen.add(e.pointerId);
     const p = lage(e);

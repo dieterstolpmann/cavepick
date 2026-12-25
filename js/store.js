@@ -7,6 +7,8 @@
     modus: 'reihenfolge',   // 'erster' = nur der Erste, 'reihenfolge' = alle bekommen eine Ziffer
     countdown: 3,           // Sekunden, die alle Finger still liegen müssen
     ton: true,              // Musik beim Losen und Ping
+    lautstaerke: 100,       // Prozent: Lautstärke von Musik und Ping (100 = Grundeinstellung)
+    gespielt: 0,            // Runden bis zum Ergebnis auf diesem Gerät (die Einladung auf dem leeren Feld wird dann zurückhaltender)
     vibration: true,        // nur Android
     wach: true,             // Bildschirm anlassen
     startbild: true,

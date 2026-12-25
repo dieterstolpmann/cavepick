@@ -47,8 +47,17 @@ const auswerten = async ausdruck => { const r = await senden('Runtime.evaluate',
 const foto = async name => { const r = await senden('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(fotos, name + '.png'), Buffer.from(r.data, 'base64')); };
 const finger = (punkte) => punkte.map(([x, y], i) => ({ x, y, id: i + 1, radiusX: 22, radiusY: 22, force: 1 }));
 const beruehre = async (art, punkte) => senden('Input.dispatchTouchEvent', { type: art, touchPoints: art === 'touchEnd' || art === 'touchCancel' ? [] : finger(punkte) });
+// Finger als Zeiger-Ereignisse direkt an das Spielfeld (pointerType 'touch'), unabhängig von der CDP-Berührungssteuerung.
+// jsAuf legt nur neue Finger an (Nummer = Platz in der Liste), jsAb hebt alle ab.
+const jsAuf = punkte => auswerten(`(() => { const f = document.getElementById('feld'); window.__p = window.__p || new Set();
+  ${JSON.stringify(punkte)}.forEach(([x, y], i) => { const id = i + 1; if (window.__p.has(id)) return; window.__p.add(id);
+    f.dispatchEvent(new PointerEvent('pointerdown', { pointerId: id, pointerType: 'touch', isPrimary: i === 0, clientX: x, clientY: y, bubbles: true, cancelable: true })); }); })()`);
+const jsAb = () => auswerten(`(() => { const f = document.getElementById('feld'); (window.__p || new Set()).forEach(id => f.dispatchEvent(new PointerEvent('pointerup', { pointerId: id, pointerType: 'touch', bubbles: true }))); window.__p = new Set(); })()`);
 const zustand = () => auswerten('({ phase: CAVEpick.runde.phase, n: CAVEpick.runde.anzahl, platz: CAVEpick.runde.gewinnerPlatz, finger: CAVEpick.runde.finger().map(f => ({ rang: f.rang, farbe: f.farbe })) })');
 const klicke = id => auswerten(`document.getElementById('${id}').click()`);
+// Nach Berührungen mit mehreren Fingern und einem Seitenwechsel verliert die Chrome-Fernsteuerung auf der neu geladenen Seite jede
+// CDP-Berührung (im Test gefunden, kein Fehler der App). Ab dort schicken die Prüfungen die Finger deshalb als Zeiger-Ereignisse (jsAuf/jsAb).
+const gehe = adr => senden('Page.navigate', { url: adr });
 const pfad = (breit, hoch, mobil = true) => senden('Emulation.setDeviceMetricsOverride', { width: breit, height: hoch, deviceScaleFactor: 2, mobile: mobil });
 
 try {
@@ -57,7 +66,7 @@ try {
   await senden('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 10 });
 
   // 1. Startbild
-  await senden('Page.navigate', { url: adresse + '?splash=an&sw=aus' });
+  await gehe(adresse + '?splash=an&sw=aus');
   await warte(1200); await foto('01-startbild');
   const splashDa = await auswerten("!!document.getElementById('splash')");
   pruefe('Startbild wird gezeigt', splashDa);
@@ -67,7 +76,7 @@ try {
   pruefe('Wasserzeichen und Hinweis im Wartezustand', await auswerten("!document.getElementById('wasserzeichen').hidden && document.getElementById('hinweis').textContent.length > 0"));
 
   // 2. Startbild bleibt, solange ein Finger drückt
-  await senden('Page.navigate', { url: adresse + '?splash=an&sw=aus' });
+  await gehe(adresse + '?splash=an&sw=aus');
   await warte(500);
   await beruehre('touchStart', [[200, 400]]);
   await warte(2600);
@@ -185,9 +194,9 @@ try {
   pruefe('Menü öffnet sich mit App-Karte', await auswerten("!document.getElementById('menue').hidden && !!document.querySelector('.g-appkarte')"));
   await auswerten("document.getElementById('menue').scrollTop = 600"); await warte(200); await foto('10-menue-unten');
   const weitere = await auswerten("[...document.querySelectorAll('.g-fam b')].map(b => b.textContent).join(',')");
-  pruefe('Weitere Apps ohne CAVEpick selbst', weitere === 'Cirrus,Nimbus,CAVEplanner,CAVEcast,Alle Apps', weitere);
-  const bildOk = await auswerten("Promise.all([...document.querySelectorAll('.g-fam img')].map(i => new Promise(r => { if (i.complete) r(i.naturalWidth > 0); else { i.onload = () => r(true); i.onerror = () => r(false); } })))");
-  pruefe('Symbole der anderen Apps laden', bildOk.every(Boolean), JSON.stringify(bildOk));
+  pruefe('Weitere Apps: nur noch „Alle Apps“ (englisch/deutsch je nach Sprache)', weitere === 'Alle Apps', weitere);
+  const weitereLink = await auswerten("[...document.querySelectorAll('.g-fam a')].map(a => a.getAttribute('href')).join(',')");
+  pruefe('„Alle Apps“ führt auf die Übersichtsseite', weitereLink === 'https://dieterstolpmann.github.io/', weitereLink);
   await auswerten("document.querySelector('[data-tun=hilfe]').click()"); await warte(300); await foto('11-hilfe');
   pruefe('Hilfe zeigt die Fingergrenze des Geräts', await auswerten("document.querySelector('.menue-inhalt').textContent.includes('10 gleichzeitige')"));
   await auswerten("history.back()"); await warte(300);
@@ -245,47 +254,98 @@ try {
   await auswerten("document.querySelector('[data-hg=eigen]').scrollIntoView({ block: 'center' })"); await warte(500); await foto('23-menue-eigenes-bild');
   await auswerten("document.querySelector('[data-tun=schliessen]').click()"); await warte(300);
   await foto('24-hintergrund-eigen');
-  await senden('Page.navigate', { url: adresse + '?splash=aus&sw=aus' });
+  await gehe(adresse + '?splash=aus&sw=aus');
   await warte(1200);
   pruefe('Eigenes Bild bleibt nach dem Neustart erhalten', await auswerten("getComputedStyle(document.getElementById('hg')).backgroundImage.startsWith('url(\"blob:')"));
   await auswerten("Hintergrund.entfernen()");
   pruefe('Eigenes Bild entfernen: zurück zum Holztisch', await auswerten("CAVEpick.einstellungen.hintergrund === 'tisch' && CAVEpick.einstellungen.hgEigen === false && getComputedStyle(document.getElementById('hg')).backgroundImage.includes('tisch.jpg')"));
   await auswerten("document.documentElement.lang"); // Sprache und Darstellung bleiben für die weiteren Fotos
-  await beruehre('touchStart', sechs.slice(0, 5)); await warte(1200); await foto('15-dunkel-countdown');
+  await jsAuf( sechs.slice(0, 5)); await warte(1200); await foto('15-dunkel-countdown');
   await warte(2500); await warte(1800); await foto('16-dunkel-losen');
   await warte(2800); await foto('17-dunkel-ergebnis');
-  await beruehre('touchEnd');
+  await jsAb();
 
   // 8b. Nach einem Update zeigt die App einmal „Was ist neu“ (im Test mit ?neu=an erzwungen)
   await auswerten("history.replaceState(null, '', location.pathname)");
-  await senden('Page.navigate', { url: adresse + '?splash=aus&neu=an&sw=aus' });
+  await gehe(adresse + '?splash=aus&neu=an&sw=aus');
   await warte(1800);
   pruefe('„Was ist neu“ öffnet sich nach einem Update von selbst', await auswerten("!document.getElementById('menue').hidden && document.querySelectorAll('#menue .g-text li').length >= 4"));
   pruefe('„Was ist neu“ ist für diese Version gemerkt', await auswerten("CAVEpick.einstellungen.neuGesehen === MARKE.version"));
   await foto('31-was-ist-neu');
   await auswerten("history.back()"); await warte(250); await auswerten("history.back()"); await warte(300);
-  await senden('Page.navigate', { url: adresse + '?splash=aus&neu=aus&sw=aus' });
+  await gehe(adresse + '?splash=aus&neu=aus&sw=aus');
   await warte(800);
 
   // 9. Ton: läuft ohne Fehler
-  const ton = await auswerten("(async () => { Ton.freischalten(); await new Promise(r => setTimeout(r, 300)); const b = Ton.bereit(); Ton.musikStart(1500, Runde.sprungZeiten(4, 1500)); await new Promise(r => setTimeout(r, 1700)); Ton.ping(); Ton.musikStopp(); return b; })()");
+  const ton = await auswerten("(async () => { Ton.freischalten(); await new Promise(r => setTimeout(r, 300)); const b = Ton.bereit(); Ton.musikStart(1500, Runde.sprungZeiten(4, 1500)); await new Promise(r => setTimeout(r, 1700)); Ton.ping(); Ton.tick(); Ton.lautstaerke(60); Ton.ping(); Ton.lautstaerke(100); Ton.musikStopp(); return b; })()");
   pruefe('Ton-Kontext läuft und Musik/Ping werfen keine Fehler', ton === true, 'bereit=' + ton);
+
+  // 9b. Neu in 0.3.0: Einladung, Rand, Zucken, Ansage, Lautstärke, Update-Hinweis
+  await gehe(adresse + '?splash=aus&neu=aus&sw=aus'); await warte(900);
+  await auswerten('CAVEpick.einstellungen.gespielt = 0');
+  await warte(2300);
+  const einl = await auswerten('CAVEpick.pruefhilfe.einladung()');
+  pruefe('Einladung blendet sich auf dem leeren Feld ein', einl > 0.9, 'einladung=' + einl);
+  await foto('40-einladung');
+  await jsAuf( [[200, 400]]); await warte(300);
+  pruefe('Einladung verschwindet mit dem ersten Finger', (await auswerten('CAVEpick.pruefhilfe.einladung()')) === 0);
+  await jsAb(); await warte(200);
+
+  await jsAuf( [[6, 400]]); await warte(300);
+  pruefe('Finger ganz am Rand wird nicht angelegt, Hinweis erscheint', (await zustand()).n === 0 && await auswerten("!document.getElementById('meldung').hidden"));
+  await jsAb(); await warte(200);
+  await jsAuf( [[60, 400]]); await warte(300);
+  pruefe('Finger knapp innerhalb des Randstreifens wird angelegt', (await zustand()).n === 1);
+  await jsAb(); await warte(300);
+
+  await jsAuf( sechs.slice(0, 4)); await warte(300);
+  pruefe('gleichzeitig aufgelegte Finger lösen „Countdown beginnt neu“ nicht aus', await auswerten("document.getElementById('hinweis').textContent !== i18n.t('hinweisNeu')"));
+  await jsAb(); await warte(300);
+  await jsAuf( sechs.slice(0, 3)); await warte(1200);
+  await jsAuf( sechs.slice(0, 4)); await warte(250);
+  pruefe('Fingerzahl ändert sich im laufenden Countdown: Hinweis „beginnt neu“', await auswerten("document.getElementById('hinweis').textContent === i18n.t('hinweisNeu')"));
+  await foto('41-zucken');
+  await warte(3300 + 3300);
+  pruefe('Runde läuft nach dem Neustart des Countdowns bis zum Ergebnis', (await zustand()).phase === 'ergebnis');
+  const ansage = await auswerten("document.getElementById('ansage').textContent");
+  pruefe('Ergebnis wird für Screenreader angesagt (Farbe der Kugel)', await auswerten("i18n.t('farbNamen').some(n => document.getElementById('ansage').textContent.includes(n))"), ansage);
+  await foto('42-ergebnis-abgedunkelt');
+  await klicke('modusErster'); await warte(200);
+  pruefe('Ansage folgt dem Modus „Nur Erster“ (eine Farbe, keine Liste)', !(await auswerten("document.getElementById('ansage').textContent")).includes(','));
+  await klicke('modusReihenfolge');
+  await jsAb(); await klicke('nochmal'); await warte(300);
+  pruefe('Ansage ist nach „Nochmal“ wieder leer', (await auswerten("document.getElementById('ansage').textContent")) === '');
+
+  await klicke('menueKnopf'); await warte(300);
+  pruefe('Menü zeigt den Lautstärke-Schieber', await auswerten("!!document.querySelector('[data-regler=lautstaerke]')"));
+  await auswerten("(() => { const r = document.querySelector('[data-regler=lautstaerke]'); r.value = 50; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); })()"); await warte(200);
+  pruefe('Lautstärke wird angezeigt und gemerkt', await auswerten("document.getElementById('lautWert').textContent === '50 %' && CAVEpick.einstellungen.lautstaerke === 50 && JSON.parse(localStorage.getItem('cavepick.einstellungen')).lautstaerke === 50"));
+  await auswerten("document.querySelector('[data-regler=lautstaerke]').scrollIntoView({ block: 'center' })"); await warte(200); await foto('43-menue-lautstaerke');
+  await auswerten("(() => { const r = document.querySelector('[data-regler=lautstaerke]'); r.value = 100; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await auswerten("document.querySelector('[data-tun=schliessen]').click()"); await warte(400);
+
+  await auswerten('CAVEpick.pruefhilfe.neueVersion()'); await warte(300);
+  pruefe('„Neue Version bereit“ erscheint auf dem leeren Feld', await auswerten("!document.getElementById('updateHinweis').hidden && document.getElementById('updateHinweis').textContent.length > 5"));
+  await foto('44-update-hinweis');
+  await jsAuf( [[200, 400]]); await warte(300);
+  pruefe('„Neue Version bereit“ verschwindet, sobald ein Finger liegt', await auswerten("document.getElementById('updateHinweis').hidden"));
+  await jsAb(); await warte(200);
 
   // 10. Querformat
   await pfad(860, 412);
   await warte(400);
-  await beruehre('touchStart', [[150, 150], [400, 250], [700, 120], [300, 330]]); await warte(1000); await foto('18-querformat');
-  await beruehre('touchEnd');
+  await jsAuf( [[150, 150], [400, 250], [700, 120], [300, 330]]); await warte(1000); await foto('18-querformat');
+  await jsAb();
   await pfad(412, 860);
 
   // 11. Offline: Service Worker anmelden, dann ohne Netz neu laden
-  await senden('Page.navigate', { url: adresse + '?splash=aus' });
+  await gehe(adresse + '?splash=aus');
   await warte(2500);
   const sw = await auswerten("Promise.race([navigator.serviceWorker.ready.then(r => !!r.active), new Promise(r => setTimeout(() => r('Zeit abgelaufen'), 8000))])");
   pruefe('Service Worker ist aktiv', sw === true);
   await warte(800);
   await senden('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
-  await senden('Page.navigate', { url: adresse + '?splash=aus' });
+  await gehe(adresse + '?splash=aus');
   await warte(2000);
   pruefe('Ohne Netz startet die App', await auswerten("document.title === 'CAVEpick' && !!window.CAVEpick && !!document.getElementById('feld')"));
   await foto('19-offline');
