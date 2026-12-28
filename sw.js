@@ -1,10 +1,11 @@
 // Hält die App selbst offline bereit. Netz geht immer vor, der Speicher ist nur der Ersatz.
-const LAGER = 'cavepick-030';
+const LAGER = 'cavepick-030-web';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'THIRD-PARTY-NOTICES.txt',
   'css/geruest.css', 'css/app.css',
   'js/marke.js', 'js/geruest.js', 'js/store.js', 'js/i18n.js', 'js/hintergrund.js', 'js/splash.js', 'js/runde.js', 'js/audio.js', 'js/zeichnen.js',
   'js/beruehrung.js', 'js/menue.js', 'js/app.js', 'lang/de.js', 'lang/en.js',
   'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable-512.png',
+  'img/icon-web-192.png', 'img/icon-web-512.png', 'img/icon-web-maskable-512.png',
   'img/hg/tisch.jpg', 'img/hg/karte.jpg', 'img/hg/landschaft.jpg',
   'img/hg/pastell.jpg', 'img/hg/aquarell.jpg', 'img/hg/wiese.jpg', 'img/hg/nacht.jpg', 'img/hg/holzschnitt.jpg'];
 
